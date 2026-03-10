@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>鯊魚 商城 – 虛擬商品商城</title>
+<style>
+body{font-family:Arial;background:#f3f4f6;margin:0;}
+header{background:#111827;color:white;padding:20px;text-align:center;}
+.container{max-width:1200px;margin:auto;padding:30px;}
+.categories{margin-bottom:20px;}
+.categories button{margin-right:10px;padding:8px 15px;border:none;border-radius:6px;background:#2563eb;color:white;cursor:pointer;}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;}
+.card{background:white;padding:20px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,0.1);text-align:center;}
+.card img{width:40px;height:40px;}
+.card h3{margin:10px 0 5px 0;}
+.price{color:#2563eb;font-size:18px;margin:5px 0;}
+.button{display:inline-block;background:#2563eb;color:white;padding:8px 12px;border-radius:6px;text-decoration:none;cursor:pointer;margin-top:5px;}
+.cart{position:fixed;top:20px;right:20px;background:white;padding:15px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,0.2);width:250px;}
+.cart h3{margin-top:0;}
+.cart-item{display:flex;justify-content:space-between;margin-bottom:5px;}
+.checkout-btn{background:#10b981;color:white;padding:8px 12px;border-radius:6px;border:none;cursor:pointer;width:100%;}
+#paymentResult{padding:10px;background:#fef3c7;border-radius:6px;margin-top:10px;display:none;}
+</style>
+</head>
+<body>
+
+<header>
+<h1>鯊魚 商城 – 虛擬商品商城</h1>
+<p>安全、快速、專業的虛擬商品平台</p>
+</header>
+
+<div class="container">
+
+<h2>商品分類</h2>
+<div class="categories" id="categories"></div>
+
+<h2>商品列表</h2>
+<div class="products" id="products"></div>
+
+<h2>Discord 社群</h2>
+<p>加入我們的 Discord 客服與商店</p>
+<a class="button" href="https://discord.com/servers/sha-yu-shang-cheng-1405193232161444070" target="_blank">加入 鯊魚 商城</a>
+
+<div id="paymentResult"></div>
+</div>
+
+<div class="cart" id="cart">
+<h3>購物車</h3>
+<div id="cartItems"></div>
+<p>總金額：NT$<span id="totalPrice">0</span></p>
+<button class="checkout-btn" onclick="checkout()">結帳</button>
+</div>
+
+<script>
+// 商品資料
+const productsData = [
+  // 皮膚箱
+  {id:1,name:"皮膚箱1",category:"皮膚箱",price:50,icon:"https://via.placeholder.com/40.png?text=🎁"},
+  {id:2,name:"皮膚箱2",category:"皮膚箱",price:50,icon:"https://via.placeholder.com/40.png?text=🎁"},
+  {id:3,name:"皮膚箱3",category:"皮膚箱",price:50,icon:"https://via.placeholder.com/40.png?text=🎁"},
+  // 組合包
+  {id:4,name:"RPG組合包(124R)",category:"組合包",price:50,icon:"https://via.placeholder.com/40.png?text=📦"},
+  {id:5,name:"初學者組合包(49R)",category:"組合包",price:40,icon:"https://via.placeholder.com/40.png?text=📦"},
+  {id:6,name:"醫療組合包(249R)",category:"組合包",price:70,icon:"https://via.placeholder.com/40.png?text=📦"},
+  {id:7,name:"外星組合包(649R)",category:"組合包",price:160,icon:"https://via.placeholder.com/40.png?text=📦"},
+  {id:8,name:"像素組合包(888R)",category:"組合包",price:200,icon:"https://via.placeholder.com/40.png?text=📦"},
+  {id:9,name:"普通武器組合包(999R)",category:"組合包",price:220,icon:"https://via.placeholder.com/40.png?text=📦"},
+  {id:10,name:"經典組合包(1149R)",category:"組合包",price:240,icon:"https://via.placeholder.com/40.png?text=📦"},
+  {id:11,name:"能源組合包(1299R)",category:"組合包",price:280,icon:"https://via.placeholder.com/40.png?text=📦"},
+  {id:12,name:"重型組合包(1899R)",category:"組合包",price:420,icon:"https://via.placeholder.com/40.png?text=📦"},
+  // 鑰匙
+  {id:13,name:"超級鑰匙組合包(2199R)",category:"鑰匙",price:500,icon:"https://via.placeholder.com/40.png?text=🔑"},
+  {id:14,name:"傳奇鑰匙組合包(4999R)",category:"鑰匙",price:950,icon:"https://via.placeholder.com/40.png?text=🔑"},
+  // 賽季
+  {id:15,name:"Prime組合包(599R)",category:"賽季",price:150,icon:"https://via.placeholder.com/40.png?text=🏆"},
+  {id:16,name:"Contraband組合包(999R)",category:"賽季",price:220,icon:"https://via.placeholder.com/40.png?text=🏆"},
+  // 限時
+  {id:17,name:"像素組合包(649R)",category:"限時",price:150,icon:"https://via.placeholder.com/40.png?text=⏰"},
+  {id:18,name:"可愛組合包(999R)",category:"限時",price:220,icon:"https://via.placeholder.com/40.png?text=⏰"},
+  {id:19,name:"懷舊組合包(1299R)",category:"限時",price:280,icon:"https://via.placeholder.com/40.png?text=⏰"},
+  {id:20,name:"氣球組合包(799R)",category:"限時",price:180,icon:"https://via.placeholder.com/40.png?text=⏰"},
+  {id:21,name:"像素武器單個(549R)",category:"限時",price:130,icon:"https://via.placeholder.com/40.png?text=🛠"},
+  {id:22,name:"可愛武器單個(649R)",category:"限時",price:150,icon:"https://via.placeholder.com/40.png?text=🛠"},
+  {id:23,name:"懷舊武器單個(699R)",category:"限時",price:160,icon:"https://via.placeholder.com/40.png?text=🛠"},
+  {id:24,name:"氣球武器單個(599R)",category:"限時",price:140,icon:"https://via.placeholder.com/40.png?text=🛠"}
+];
+
+let cart = [];
+
+// 動態生成分類按鈕
+const categories = ["全部","皮膚箱","組合包","鑰匙","賽季","限時"];
+const catDiv = document.getElementById('categories');
+categories.forEach(c=>{
+    const btn = document.createElement('button');
+    btn.innerText = c;
+    btn.onclick = ()=>filterCategory(c);
+    catDiv.appendChild(btn);
+});
+
+// 顯示商品
+function displayProducts(products){
+    const container = document.getElementById('products');
+    container.innerHTML = '';
+    products.forEach(p=>{
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+            <img src="${p.icon}" alt="${p.name}">
+            <h3>${p.name}</h3>
+            <p>${p.category}</p>
+            <p class="price">NT$${p.price}</p>
+            <button class="button" onclick="addToCart(${p.id})">加入購物車</button>
+        `;
+        container.appendChild(card);
+    });
+}
+
+// 篩選分類
+function filterCategory(cat){
+    if(cat==="全部") displayProducts(productsData);
+    else displayProducts(productsData.filter(p=>p.category===cat));
+}
+
+// 加入購物車
+function addToCart(id){
+    const product = productsData.find(p=>p.id===id);
+    const exist = cart.find(c=>c.id===id);
+    if(exist) exist.qty++;
+    else cart.push({...product, qty:1});
+    updateCart();
+}
+
+// 更新購物車
+function updateCart(){
+    const cartDiv = document.getElementById('cartItems');
+    cartDiv.innerHTML = '';
+    let total = 0;
+    cart.forEach(item=>{
+        total += item.price * item.qty;
+        const div = document.createElement('div');
+        div.className = 'cart-item';
+        div.innerHTML = `<span>${item.name} x${item.qty}</span><span>NT$${item.price*item.qty}</span>`;
+        cartDiv.appendChild(div);
+    });
+    document.getElementById('totalPrice').innerText = total;
+}
+
+// 結帳
+function checkout(){
+    if(cart.length===0){ alert("購物車空的"); return; }
+
+    const webhookURL = "https://你的bot網址/webhook"; // <- 改成你的 Bot webhook
+    const order = cart.map(c=>({item:c.name, price:c.price, qty:c.qty}));
+
+    fetch(webhookURL,{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({order:order})
+    })
+    .then(res=>res.json())
+    .then(data=>{
+        document.getElementById('paymentResult').style.display='block';
+        document.getElementById('paymentResult').innerHTML=
+            "<h3>訂單已建立！</h3>"+
+            "<p>付款資訊："+data.paymentInfo+"</p>";
+        cart = [];
+        updateCart();
+    })
+    .catch(err=>{
+        alert("下單失敗，請聯絡客服");
+        console.error(err);
+    });
+}
+
+// 初始化
+filterCategory("全部");
+</script>
+
+</body>
+</html>
